@@ -902,8 +902,15 @@ jobs:
             xiaomi_cr8808) HW="M81" ;;
             *) HW="${{ matrix.device }}" ;;
           esac
-          KERNEL="$(grep -E '^KERNEL_PATCHVER:=' target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
-          [ -n "$KERNEL" ] || { echo "ERROR: cannot read KERNEL_PATCHVER" >&2; exit 1; }
+          # CONFIG_TESTING_KERNEL=y builds KERNEL_TESTING_PATCHVER,
+          # not the Makefile's default KERNEL_PATCHVER; the version
+          # name must carry the kernel actually built.
+          KERNEL=""
+          if grep -q '^CONFIG_TESTING_KERNEL=y' .config; then
+            KERNEL="$(grep -E '^KERNEL_TESTING_PATCHVER:=' target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
+          fi
+          [ -n "$KERNEL" ] || KERNEL="$(grep -E '^KERNEL_PATCHVER:=' target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
+          [ -n "$KERNEL" ] || { echo "ERROR: cannot read kernel version" >&2; exit 1; }
           VERSION="${KERNEL}-$FIRMWARE-${{ github.run_number }}-${{ github.run_attempt }}"
           if [ "$BRANCH" != "refs/heads/main" ]; then VERSION="${VERSION}-beta"; fi
           FACTORY_UBI="$(ls ../artifacts/*factory.ubi 2>/dev/null | head -1 || true)"
