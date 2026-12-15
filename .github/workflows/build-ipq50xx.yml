@@ -942,7 +942,7 @@ jobs:
           VERSION="ZWRT-${KERNEL}-${{ github.run_number }}"
           if [ "$BRANCH" != "refs/heads/main" ]; then VERSION="${VERSION}-beta"; fi
           FACTORY_UBI="$(ls ../artifacts/*factory.ubi 2>/dev/null | head -1 || true)"
-          [ -n "$FACTORY_UBI" ] && mv "$FACTORY_UBI" "../artifacts/${HW}-${VERSION}-factory.ubi"
+          [ -n "$FACTORY_UBI" ] && mv "$FACTORY_UBI" "../artifacts/ZWRT-${KERNEL}-${HW}-${{ github.run_number }}${VERSION##*${{ github.run_number }}}-factory.ubi"
           SYSUP="$(ls ../artifacts/*sysupgrade.bin 2>/dev/null | head -1 || true)"
           [ -n "$SYSUP" ] && mv "$SYSUP" "../artifacts/${HW}-${VERSION}-sysupgrade.bin"
           cp bin/targets/qualcommax/ipq50xx/config.buildinfo ../diagnostics/ 2>/dev/null || true
