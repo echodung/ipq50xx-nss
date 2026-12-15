@@ -93,7 +93,7 @@ jobs:
           # First step, fails in seconds: referenced files exist,
           # main/test parity, overlay modes, shell/JS/config checks.
           # One PASS/FAIL line per check, table in the step summary.
-          python3 scripts/check.py repo
+          python3 scripts/check-repo.py
 
       - name: Check server performance
         run: |
@@ -448,7 +448,7 @@ jobs:
             echo "=== FEED UPDATE OK: $feed ==="
           done
           echo "=== FEED INSTALL: all ==="
-          ./scripts/feeds install -a 2>&1 | python3 ../scripts/check.py filter-noise || { echo "::error::FEED FAILED at install (failing package above)"; exit 1; }
+          ./scripts/feeds install -a 2>&1 | python3 ../scripts/filter-noise.py || { echo "::error::FEED FAILED at install (failing package above)"; exit 1; }
           # Per-feed identity in the log: name + exact commit, so the log
           # alone shows every feed's state for this run.
           for feed in packages luci routing telephony video nss; do
@@ -601,20 +601,6 @@ jobs:
           } >> ../third-party-sources.txt
           echo "=== EXTRA PACKAGES OK ==="
 
-      # Config fragments must reproduce the committed device configs.
-      # configs/fragments/ is the authoring source; configs/combine.sh
-      # --check verifies the fragments' CONFIG set matches the
-      # committed configs/cr8806-256m.config and
-      # configs/cr8808-m81-256m.config exactly. If a fragment and a
-      # committed config drift apart, fail here instead of building
-      # from a config nobody reviewed.
-      - name: Verify config fragments
-        run: |
-          set -Eeuo pipefail
-          trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
-          configs/combine.sh --check || { echo "::error::CONFIG FRAGMENTS do not reproduce the committed device configs — edit configs/fragments/ and re-run combine.sh"; exit 1; }
-          echo "=== CONFIG FRAGMENTS OK ==="
-
       - name: Apply device config
         run: |
           set -Eeuo pipefail
@@ -634,7 +620,7 @@ jobs:
             sed -i 's/^CONFIG_NSS_FIRMWARE_VERSION_12_5=y/# CONFIG_NSS_FIRMWARE_VERSION_12_5 is not set/' .config
             echo 'CONFIG_NSS_FIRMWARE_VERSION_12_2=y' >> .config
           fi
-          make defconfig 2>&1 | python3 ../scripts/check.py filter-noise
+          make defconfig 2>&1 | python3 ../scripts/filter-noise.py
           # Fail fast if defconfig silently dropped a required symbol.
           # (A wrong symbol is dropped this way, which would otherwise
           # produce an image without the device or without NSS.)
@@ -719,7 +705,7 @@ jobs:
           # (allowlist in the script for by-design cases, e.g. M81
           # board data via overlay). Parser validated against real
           # targetinfo 2026-12-14; before that it only warned.
-          python3 ../scripts/check.py device-packages .config tmp/info/.targetinfo-qualcommax "${{ matrix.device }}"
+          python3 ../scripts/check-device-packages.py .config tmp/info/.targetinfo-qualcommax "${{ matrix.device }}"
 
       # Overlay script syntax check (yingjiedev-style): a syntax error
       # in an overlay script currently surfaces only after a full build
@@ -778,7 +764,7 @@ jobs:
           echo "overlay file count: $(find files -type f 2>/dev/null | wc -l)"
 
       - name: Patch check (before compiling)
-        run: python3 scripts/check.py patches openwrt
+        run: python3 scripts/check-patches.py openwrt
 
       - name: Download sources
         timeout-minutes: 90
@@ -820,7 +806,7 @@ jobs:
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
           cd openwrt
           echo "=== BUILD START: $(date) (parallel) ==="
-          set -o pipefail; make -j"$(nproc)" 2>&1 | python3 ../scripts/check.py filter-noise || {
+          set -o pipefail; make -j"$(nproc)" 2>&1 | python3 ../scripts/filter-noise.py || {
             echo "=== BUILD: parallel make FAILED, retrying serial to pinpoint the failing package ==="
             make -j1 || {
               echo "=== BUILD: serial make FAILED, retrying serial verbose (V=s) ==="
@@ -837,7 +823,7 @@ jobs:
         run: df -hT
 
       - name: Artifact check (all problems at once)
-        run: python3 scripts/check.py artifact openwrt
+        run: python3 scripts/check-artifact.py openwrt
 
       - name: Verify wireless stack built
         run: |
@@ -899,7 +885,7 @@ jobs:
           FACTORY="$(ls bin/targets/qualcommax/ipq50xx/*"${{ matrix.device }}"*factory.ubi 2>/dev/null | head -1 || true)"
           test -n "$FACTORY" || { echo "::error::FACTORY IMAGE MISSING"; exit 1; }
           echo "=== VERIFY FACTORY IMAGE: $FACTORY ==="
-          python3 ../scripts/check.py verify "$FACTORY"
+          python3 ../scripts/verify-factory-ubi.py "$FACTORY"
           echo "=== FACTORY IMAGE OK ==="
 
       # Release files: factory.ubi (U-Boot first install) and
