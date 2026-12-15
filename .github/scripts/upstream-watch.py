@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upstream watch for cr880x-ipq5000-nss: auto beta on upstream move.
+"""Upstream watch for ipq50xx-nss: auto beta on upstream move.
 
 Weekly check. The beta is just a beta: it always takes the latest
 upstream and builds. No path filtering, no manual review gate.
