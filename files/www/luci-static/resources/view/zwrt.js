@@ -28,13 +28,14 @@ return view.extend({
 			]);
 		});
 
+
 		return E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('ZWRT')),
 			E('div', { 'class': 'cbi-map-descr' },
 				_('This router runs ZWRT, an OpenWrt firmware with NSS hardware acceleration.')),
 			E('div', { 'class': 'cbi-section' }, [
 				E('table', { 'class': 'table' }, rows)
-			])
+			]),
 		]);
 	},
 
