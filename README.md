@@ -6,7 +6,7 @@
 
 介绍、特性、下载：[zwrt.us.ci](https://zwrt.us.ci) · [Releases 下载](https://github.com/jerome3389-a11y/cr880x-ipq5000-nss/releases)
 
-> 状态：最新正式版 #51（6.18-12.5-51-1，2026-12-08 发布）。M79A 真机验证过 NSS 与双 conduit（#47）；M81 未真机验证。
+> 状态：最新正式版 #54（2026-12-14 发布）。M79A 真机验证过 NSS 与双 conduit；M81 未真机验证。
 >
 > 上游：[kuncy7/openwrt-nss-edma](https://github.com/kuncy7/openwrt-nss-edma)
 

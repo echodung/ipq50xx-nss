@@ -2,7 +2,7 @@
 # First-boot customizations for ipq50xx-openwrt-nss.
 # Runs once on first boot (the uci-defaults mechanism removes this file
 # afterwards). No set -e: a failed step must not abort the rest.
-# This script holds personalized config only (user decision 2026-11-09):
+# This script holds personalized config only :
 # Adblock and timezone. BBR lives in
 # files/etc/sysctl.conf and Argon in files/etc/config/luci now
 # (static files, no script). NSS is on via the base-tree plane.

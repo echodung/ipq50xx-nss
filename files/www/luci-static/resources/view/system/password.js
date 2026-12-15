@@ -8,7 +8,7 @@
 'require rpc';
 'require tools.password as pwtool';
 
-/* CR880x override (user decision 2026-11-08): the username dropdown
+/* CR880X override : the username dropdown
  * on the password page lists ONLY 'root'. Upstream lists every user
  * from /etc/passwd, and the red "no password set" banner covers the
  * root entry, so saving fails validation silently. This field is a
@@ -122,7 +122,7 @@ return view.extend({
 			o.depends({ 'rpcd': '1' });
 
 			o = s.option(form.Value, 'user', _('Router username'));
-			/* CR880x: only 'root' (see header). Manual typing still works. */
+			/* CR880X: only 'root' (see header). Manual typing still works. */
 			o.value('root', _('root'));
 			o.rmempty = false;
 			o.depends({ 'rpcd': '0' });
@@ -134,7 +134,7 @@ return view.extend({
 
 		if (!has_uhttpd) {
 			o = s.option(form.Value, 'user', _('Router username'));
-			/* CR880x: only 'root' (see header). Manual typing still works. */
+			/* CR880X: only 'root' (see header). Manual typing still works. */
 			o.value('root');
 			o.rmempty = false;
 		}
