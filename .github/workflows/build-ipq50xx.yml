@@ -146,7 +146,7 @@ jobs:
               echo "::error::CLONE FAILED after 3 fetch attempts"
               exit 1
             fi
-            echo "::warning::fetch attempt $attempt failed, retrying..."
+            echo "fetch attempt $attempt failed, retrying..."
             sleep "$((attempt * 5))"
             attempt=$((attempt + 1))
           done
@@ -294,7 +294,7 @@ jobs:
           # is fixed repo-side in dts/ipq5018-cr8808.dts; this step
           # only affects cr8806.)
           DTS="target/linux/qualcommax/dts/ipq5018-cr8806.dts"
-          test -f "$DTS" || { echo "::error:: $DTS not found"; exit 1; }
+          test -f "$DTS" || { echo "::error:: $DTS missing"; exit 1; }
           if [ "$(grep -c 'nand-ecc-strength = <8>;' "$DTS" || true)" -ne 0 ]; then
             sed -i '/^&qpic_nand/,/^};/ s/nand-ecc-strength = <8>;/nand-ecc-strength = <4>;/' "$DTS"
           fi
@@ -311,7 +311,7 @@ jobs:
           # Guard: the fixed-partitions override must have landed
           # (SMEM_PART.md §6.1). Fail closed if the DTS still uses
           # the SMEM-table parser node or lacks fixed-partitions.
-          grep -q 'compatible = "fixed-partitions";' "$DTS" || { echo "::error:: fixed-partitions not found in $DTS (override did not land?)"; exit 1; }
+          grep -q 'compatible = "fixed-partitions";' "$DTS" || { echo "::error:: fixed-partitions missing in $DTS (override did not land?)"; exit 1; }
           if grep -q 'qcom,smem-part' "$DTS"; then
             echo "::error:: qcom,smem-part still present in $DTS"
             exit 1
@@ -488,8 +488,8 @@ jobs:
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
           cd openwrt
           PATCH_DIR="package/firmware/wireless-regdb/patches"
-          test -d "$PATCH_DIR" || { echo "::error:: $PATCH_DIR not found"; exit 1; }
-          test -f ../patches/520-cn-160mhz.patch || { echo "::error:: repo patches/520-cn-160mhz.patch not found"; exit 1; }
+          test -d "$PATCH_DIR" || { echo "::error:: $PATCH_DIR missing"; exit 1; }
+          test -f ../patches/520-cn-160mhz.patch || { echo "::error:: repo patches/520-cn-160mhz.patch missing"; exit 1; }
           cp ../patches/520-cn-160mhz.patch "$PATCH_DIR/"
           echo "=== CN 160MHz REGDB PATCH INSTALLED ==="
           ls -l "$PATCH_DIR/520-cn-160mhz.patch"
@@ -519,12 +519,12 @@ jobs:
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
           cd openwrt
           PATCH_DIR="package/kernel/mac80211/patches/nss-extra/ath11k"
-          test -d "$PATCH_DIR" || { echo "::error:: $PATCH_DIR not found" ; exit 1; }
-          test -f ../patches/998-ath11k-dp-rx-frag-double-free.patch || { echo "::error:: repo patches/998-ath11k-dp-rx-frag-double-free.patch not found"; exit 1; }
+          test -d "$PATCH_DIR" || { echo "::error:: $PATCH_DIR missing" ; exit 1; }
+          test -f ../patches/998-ath11k-dp-rx-frag-double-free.patch || { echo "::error:: repo patches/998-ath11k-dp-rx-frag-double-free.patch missing"; exit 1; }
           cp ../patches/998-ath11k-dp-rx-frag-double-free.patch "$PATCH_DIR/"
-          test -f ../patches/998-ath11k-2ghz-7935-amsdu.patch || { echo "::error:: repo patches/998-ath11k-2ghz-7935-amsdu.patch not found"; exit 1; }
+          test -f ../patches/998-ath11k-2ghz-7935-amsdu.patch || { echo "::error:: repo patches/998-ath11k-2ghz-7935-amsdu.patch missing"; exit 1; }
           cp ../patches/998-ath11k-2ghz-7935-amsdu.patch "$PATCH_DIR/"
-          test -f ../patches/998-ath11k-skip-fw-api2-probe-on-ahb.patch || { echo "::error:: repo patches/998-ath11k-skip-fw-api2-probe-on-ahb.patch not found"; exit 1; }
+          test -f ../patches/998-ath11k-skip-fw-api2-probe-on-ahb.patch || { echo "::error:: repo patches/998-ath11k-skip-fw-api2-probe-on-ahb.patch missing"; exit 1; }
           cp ../patches/998-ath11k-skip-fw-api2-probe-on-ahb.patch "$PATCH_DIR/"
           echo "=== ATH11K PATCHES INSTALLED ==="
           ls -l "$PATCH_DIR/998-ath11k-dp-rx-frag-double-free.patch"
@@ -543,7 +543,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
-          test -f patches/nss-tools-guard-ath11k-pci.patch || { echo "::error:: repo patches/nss-tools-guard-ath11k-pci.patch not found"; exit 1; }
+          test -f patches/nss-tools-guard-ath11k-pci.patch || { echo "::error:: repo patches/nss-tools-guard-ath11k-pci.patch missing"; exit 1; }
           cd openwrt/package/nss/nss-tools
           patch -p1 --fuzz=0 < ../../../../patches/nss-tools-guard-ath11k-pci.patch
           grep -q 'ath11k_pci.ko' files/nss-dwmac-up
@@ -565,7 +565,7 @@ jobs:
           cd openwrt
           PATCH_DIR="package/network/config/wifi-scripts/patches"
           mkdir -p "$PATCH_DIR"
-          test -f ../patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch || { echo "::error:: repo patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch not found"; exit 1; }
+          test -f ../patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch || { echo "::error:: repo patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch missing"; exit 1; }
           cp ../patches/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch "$PATCH_DIR/"
           echo "=== WIFI-SCRIPTS PTK REKEY PATCH INSTALLED ==="
           ls -l "$PATCH_DIR/0009-wifi-scripts-wpa-deny-ptk0-rekey.patch"
@@ -791,7 +791,7 @@ jobs:
               echo "::error::DOWNLOAD FAILED after 3 attempts"
               exit 1
             fi
-            echo "::warning::download attempt $attempt failed, retrying..."
+            echo "download attempt $attempt failed, retrying..."
             if [ -d dl ]; then
               echo "--- removing truncated downloads (<1024c) ---"
               find dl -size -1024c -print -exec rm -f {} \;
@@ -811,7 +811,7 @@ jobs:
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
           cd openwrt
           echo "=== BUILD START: $(date) (parallel) ==="
-          make -j"$(nproc)" || {
+          set -o pipefail; make -j"$(nproc)" 2>&1 | python3 ../scripts/filter-noise.py || {
             echo "=== BUILD: parallel make FAILED, retrying serial to pinpoint the failing package ==="
             make -j1 || {
               echo "=== BUILD: serial make FAILED, retrying serial verbose (V=s) ==="
@@ -1089,8 +1089,8 @@ jobs:
           # One artifact per device (ipq50xx-<device>-nss-fw<firmware>);
           # a device that did not build has no artifact — that is
           # normal for a single-device run, not an error.
-          gh run download "${{ github.run_id }}" --name "ipq50xx-xiaomi_cr8806-nss-fw$FIRMWARE" --dir all-artifacts/cr8806 2>/dev/null || echo "(M79A artifact not found)"
-          gh run download "${{ github.run_id }}" --name "ipq50xx-xiaomi_cr8808-nss-fw$FIRMWARE" --dir all-artifacts/cr8808 2>/dev/null || echo "(M81 artifact not found)"
+          gh run download "${{ github.run_id }}" --name "ipq50xx-xiaomi_cr8806-nss-fw$FIRMWARE" --dir all-artifacts/cr8806 2>/dev/null || echo "(M79A artifact missing)"
+          gh run download "${{ github.run_id }}" --name "ipq50xx-xiaomi_cr8808-nss-fw$FIRMWARE" --dir all-artifacts/cr8808 2>/dev/null || echo "(M81 artifact missing)"
           # Collect every firmware image, whatever sub-directory the
           # download laid out (find, not a fixed path): factory.ubi,
           # flashed via U-Boot for first install and upgrades.
