@@ -52,10 +52,11 @@ return view.extend({
 					E('button', { 'class': 'btn cbi-button-action important', 'click': function() {
 						ui.hideModal();
 						status.textContent = _('Downloading...');
-						fs.exec('/usr/sbin/zwrt-update', [ asset.browser_download_url ])
+						fs.exec('/usr/bin/wget', [ '-O', '/tmp/firmware.bin', asset.browser_download_url ])
 						.then(function(res) {
 							if (res.code != 0) throw new Error('download');
 							status.textContent = _('Flashing, do not power off...');
+							return fs.exec('/sbin/sysupgrade', [ '-v', '/tmp/firmware.bin' ]);
 						}).catch(function() { status.textContent = _('Update failed.'); });
 					} }, [ _('Update now') ])
 				])
