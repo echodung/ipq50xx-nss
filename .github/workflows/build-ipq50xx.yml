@@ -946,13 +946,24 @@ jobs:
         run: |
           set -Eeuo pipefail
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
+          # Kernel actually built, same rule as the image naming:
+          # CONFIG_TESTING_KERNEL=y builds KERNEL_TESTING_PATCHVER.
+          KERNEL=""
+          if grep -q '^CONFIG_TESTING_KERNEL=y' openwrt/.config; then
+            KERNEL="$(grep -E '^KERNEL_TESTING_PATCHVER:=' openwrt/target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
+          fi
+          [ -n "$KERNEL" ] || KERNEL="$(grep -E '^KERNEL_PATCHVER:=' openwrt/target/linux/qualcommax/Makefile | head -1 | cut -d= -f2 | tr -d ' ' || true)"
           {
-            echo "### IPQ50xx NSS build"
+            echo "## Build ${{ matrix.device }} (NSS FW $FIRMWARE)"
             echo ""
-            echo "- Device: ${{ matrix.device }}, NSS firmware: $FIRMWARE"
+            echo "- Base: kuncy7/openwrt-nss-edma c3po-tag-8021q @ $BASE_REF"
+            echo "- Kernel: $KERNEL"
+            echo "- Device: ${{ matrix.device }}"
             echo "- Images:"
             ls -l artifacts/ | tail -n +2 | awk '{print "  - " $9 " (" $5 " bytes)"}'
             echo "- Feed versions: ${{ env.FEEDS_VERSION }}"
+            echo ""
+            cat diagnostics/sha256sums.txt
           } >> "$GITHUB_STEP_SUMMARY"
 
       # No release steps here: the caller (build-ipq50xx.yml) runs a
