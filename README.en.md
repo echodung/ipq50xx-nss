@@ -1,6 +1,6 @@
 # ZWRT IPQ50xx NSS
 
-OpenWrt firmware for Xiaomi CR880X (M79A / M81) with Qualcomm NSS hardware acceleration.
+OpenWrt firmware for Xiaomi CR8806 / CR8808 / CR8809 (board M79A / M81) with Qualcomm NSS hardware acceleration.
 
 [简体中文](README.md) · English
 

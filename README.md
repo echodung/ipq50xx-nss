@@ -1,6 +1,6 @@
 # ZWRT IPQ50xx NSS
 
-小米 CR880X（M79A / M81）的 OpenWrt 固件，Qualcomm NSS 硬件加速。
+小米 CR8806 / CR8808 / CR8809（板本 M79A / M81）的 OpenWrt 固件，Qualcomm NSS 硬件加速。
 
 简体中文 · [English](README.en.md)
 
