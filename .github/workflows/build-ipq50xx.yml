@@ -926,6 +926,8 @@ jobs:
           [ -n "$FACTORY_UBI" ] && mv "$FACTORY_UBI" "../artifacts/${HW}-${VERSION}-factory.ubi"
           cp bin/targets/qualcommax/ipq50xx/config.buildinfo ../diagnostics/ 2>/dev/null || true
           cp bin/targets/qualcommax/ipq50xx/feeds.buildinfo ../diagnostics/ 2>/dev/null || true
+          # Package manifest: exactly what is inside the image.
+          cp bin/targets/qualcommax/ipq50xx/*.manifest ../diagnostics/
           # Stage the full resolved .config (upstream-style): the
           # buildinfo files show deltas only; the resolved config is
           # what actually built, and it is the diagnostic record.
