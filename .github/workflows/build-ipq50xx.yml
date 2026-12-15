@@ -448,7 +448,7 @@ jobs:
             echo "=== FEED UPDATE OK: $feed ==="
           done
           echo "=== FEED INSTALL: all ==="
-          ./scripts/feeds install -a || { echo "::error::FEED FAILED at install (failing package above)"; exit 1; }
+          ./scripts/feeds install -a 2>&1 | python3 ../scripts/filter-noise.py || { echo "::error::FEED FAILED at install (failing package above)"; exit 1; }
           # Per-feed identity in the log: name + exact commit, so the log
           # alone shows every feed's state for this run.
           for feed in packages luci routing telephony video nss; do
@@ -634,7 +634,7 @@ jobs:
             sed -i 's/^CONFIG_NSS_FIRMWARE_VERSION_12_5=y/# CONFIG_NSS_FIRMWARE_VERSION_12_5 is not set/' .config
             echo 'CONFIG_NSS_FIRMWARE_VERSION_12_2=y' >> .config
           fi
-          make defconfig
+          make defconfig 2>&1 | python3 ../scripts/filter-noise.py
           # Fail fast if defconfig silently dropped a required symbol.
           # (A wrong symbol is dropped this way, which would otherwise
           # produce an image without the device or without NSS.)
