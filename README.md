@@ -1,6 +1,6 @@
 # ZWRT IPQ50xx NSS
 
-小米 CR8806 / CR8808 / CR8809（板本 M79A / M81）的 OpenWrt 固件，Qualcomm NSS 硬件加速。
+Xiaomi/小米 CR8806 / CR8808 / CR8809（板本 M79A / M81）的 OpenWrt 固件，Qualcomm NSS 硬件加速。
 
 简体中文 · [English](README.en.md)
 
@@ -15,7 +15,7 @@
 | 板本 | 设备 | 状态 |
 |---|---|---|
 | M79A | CR8806 / CR8808 / CR8809 | 真机验证 |
-| M81 | CR8808（M81）、Redmi AX3000、小米 AX3000 | 未真机验证 |
+| M81 | CR8808（M81）、Redmi AX3000、Xiaomi/小米 AX3000 | 未真机验证 |
 | B版 | CR881x（YT9215S） | 不支持，刷错变砖 |
 
 认板看板本，不要只看型号：CR8808 有 M79A 和 M81 两种。
