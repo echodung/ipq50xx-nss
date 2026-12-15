@@ -31,9 +31,6 @@
 				],
 				"/sbin/sysupgrade": [
 					"exec"
-				],
-				"/usr/sbin/zwrt-update": [
-					"exec"
 				]
 			}
 		}
