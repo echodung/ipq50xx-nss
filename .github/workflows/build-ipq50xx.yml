@@ -820,6 +820,10 @@ jobs:
           # cache diagnosis. Never fails the build.
           staging_dir/host/bin/ccache -s 2>/dev/null || ccache -s 2>/dev/null || echo "(ccache stats unavailable)"
 
+      - name: Check space usage
+        if: (!cancelled())
+        run: df -hT
+
       - name: Verify wireless stack built
         run: |
           set -Eeuo pipefail
