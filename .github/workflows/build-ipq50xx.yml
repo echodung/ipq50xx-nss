@@ -768,6 +768,9 @@ jobs:
           find files -type f 2>/dev/null | head -50
           echo "overlay file count: $(find files -type f 2>/dev/null | wc -l)"
 
+      - name: Patch check (before compiling)
+        run: python3 scripts/check-patches.py openwrt
+
       - name: Download sources
         timeout-minutes: 90
         env:
