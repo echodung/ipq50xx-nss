@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       device:
-        description: "Pick by board version; carrier model numbers (8806/8808/8809) do not decide. all = M79A + M81 (same run, same HEAD, default); M79A = CR8806/CR8808/CR8809 board M79A (IPQ5000 + 2.4G MXD7223) only; M81 = CR8808 board M81 / Redmi AX3000 (IPQ5000 + 2.4G CTR66266) only. B-version boards (CR881x, IPQ5018) are not supported."
+        description: "Pick by board version; carrier model numbers (8806/8808/8809) do not decide. all = M79A + M81 (same run, same HEAD, default); M79A = CR8806/CR8808/CR8809 board M79A (IPQ5018 + 2.4G MXD7223) only; M81 = CR8808 board M81 / Redmi AX3000 (IPQ5018 + 2.4G CTR66266) only. B-version boards (CR881x, IPQ5018) are not supported."
         required: true
         default: "all"
         type: choice
@@ -1122,11 +1122,11 @@ jobs:
           KERNEL="$(echo "$VERSION" | cut -d- -f2)"
           if [ "$BRANCH" = "refs/heads/main" ]; then
             IS_BETA="false"
-            RELEASE_NAME="ZWRT IPQ5000 NSS FW $FIRMWARE - Kernel $KERNEL (Build #${{ github.run_number }})"
+            RELEASE_NAME="ZWRT IPQ5018 NSS FW $FIRMWARE - Kernel $KERNEL (Build #${{ github.run_number }})"
             BETA_NOTE=""
           else
             IS_BETA="true"
-            RELEASE_NAME="ZWRT IPQ5000 NSS FW $FIRMWARE - Kernel $KERNEL (Build #${{ github.run_number }}) (Beta)"
+            RELEASE_NAME="ZWRT IPQ5018 NSS FW $FIRMWARE - Kernel $KERNEL (Build #${{ github.run_number }}) (Beta)"
             BETA_NOTE="Beta (test build): this firmware has not been flash-verified on real hardware. It is published for testing; do not use it as your daily driver until it is confirmed."
           fi
           {
@@ -1228,7 +1228,7 @@ jobs:
           prerelease: ${{ env.IS_BETA == 'true' }}
           token: ${{ secrets.GITHUB_TOKEN }}
           body: |
-            ZWRT NSS firmware (IPQ5000, kernel ${{ env.KERNEL }}, NSS firmware ${{ env.FIRMWARE }}).
+            ZWRT NSS firmware (IPQ5018, kernel ${{ env.KERNEL }}, NSS firmware ${{ env.FIRMWARE }}).
 
             ${{ env.BETA_NOTE }}
             ## Firmware files
