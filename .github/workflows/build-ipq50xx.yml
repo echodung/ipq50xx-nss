@@ -1202,7 +1202,7 @@ jobs:
               *WiFi*|*wifi*|*wireless*|*ath11k*|*regdb*|*160*) add wifi "WiFi fixes / updates" ;;
               *README*|*doc*|*文档*) add doc "Documentation updates" ;;
               *workflow*|*Workflow*|*Action*|*anchor*|*Anchor*) add build "Build process changes (no firmware feature change)" ;;
-              *) ;;
+              *) add "s$(printf %s "$subject" | cksum | cut -d" " -f1)" "$subject" ;;
             esac
           done <<< "$RAW"
           if [ -z "$SUMMARY" ]; then
