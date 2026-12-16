@@ -22,7 +22,7 @@ Check the board, not just the model name: CR8808 comes in both M79A and M81.
 
 ## Flashing
 
-First install and upgrades both flash `factory.ubi` in the U-Boot web page (192.168.10.1). No LuCI upgrade: 256 MB RAM is too small for a reliable upload. Flashing resets settings — back up first. The partition table is merged automatically by U-Boot during flashing; do not use stock recovery.
+First install flashes `factory.ubi` in the U-Boot web page (192.168.10.1) and resets settings — back up first. Upgrades use Firmware Update in the LuCI Flash page (one-click download and flash, settings kept) or the sysupgrade image; with 256 MB RAM, do not manually upload a large image in LuCI. The partition table is merged automatically by U-Boot during flashing; do not use stock recovery.
 
 ## Default credentials
 
