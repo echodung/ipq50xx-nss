@@ -1008,8 +1008,8 @@ jobs:
         continue-on-error: true
         run: |
           for prefix in "ipq50xx-$DEVICE-ccache-" "ipq50xx-$DEVICE-staging-" "ipq50xx-$DEVICE-dl-"; do
-            gh cache list --key "$prefix" --json key,createdAt --jq 'sort_by(.createdAt) | reverse | .[1:] | .[].key' 2>/dev/null | while read -r key; do
-              [ -n "$key" ] && gh cache delete "$key" || true
+            gh cache list --key "$prefix" --ref "$GITHUB_REF" --limit 100 --json id,createdAt --jq 'sort_by(.createdAt) | reverse | .[1:] | .[].id' 2>/dev/null | while read -r id; do
+              [ -n "$id" ] && gh cache delete "$id" || true
             done
           done
         env:
