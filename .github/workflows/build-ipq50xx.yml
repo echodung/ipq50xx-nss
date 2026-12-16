@@ -448,7 +448,7 @@ jobs:
             echo "=== FEED UPDATE OK: $feed ==="
           done
           echo "=== FEED INSTALL: all ==="
-          ./scripts/feeds install -a 2>&1 | python3 ../scripts/filter-noise.py || { echo "::error::FEED FAILED at install (failing package above)"; exit 1; }
+          ./scripts/feeds install -a 2>&1 | python3 ../scripts/check.py filter-noise || { echo "::error::FEED FAILED at install (failing package above)"; exit 1; }
           # Per-feed identity in the log: name + exact commit, so the log
           # alone shows every feed's state for this run.
           for feed in packages luci routing telephony video nss; do
@@ -620,7 +620,7 @@ jobs:
             sed -i 's/^CONFIG_NSS_FIRMWARE_VERSION_12_5=y/# CONFIG_NSS_FIRMWARE_VERSION_12_5 is not set/' .config
             echo 'CONFIG_NSS_FIRMWARE_VERSION_12_2=y' >> .config
           fi
-          make defconfig 2>&1 | python3 ../scripts/filter-noise.py
+          make defconfig 2>&1 | python3 ../scripts/check.py filter-noise
           # Fail fast if defconfig silently dropped a required symbol.
           # (A wrong symbol is dropped this way, which would otherwise
           # produce an image without the device or without NSS.)
@@ -781,7 +781,7 @@ jobs:
           # files removed AND printed between attempts so a bad
           # download can neither poison the build nor hide.
           attempt=1
-          until timeout --kill-after=60 20m make download -j"$(nproc)"; do
+          until timeout --kill-after=60 20m make download -j"$(nproc)" 2>&1 | python3 ../scripts/check.py filter-noise; do
             if [ "$attempt" -ge 3 ]; then
               echo "::error::DOWNLOAD FAILED after 3 attempts"
               exit 1
@@ -806,7 +806,7 @@ jobs:
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
           cd openwrt
           echo "=== BUILD START: $(date) (parallel) ==="
-          set -o pipefail; make -j"$(nproc)" 2>&1 | python3 ../scripts/filter-noise.py || {
+          set -o pipefail; make -j"$(nproc)" 2>&1 | python3 ../scripts/check.py filter-noise || {
             echo "=== BUILD: parallel make FAILED, retrying serial to pinpoint the failing package ==="
             make -j1 || {
               echo "=== BUILD: serial make FAILED, retrying serial verbose (V=s) ==="
