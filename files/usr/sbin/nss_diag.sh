@@ -1,5 +1,5 @@
 #!/bin/sh
-# CR880x one-shot NSS diagnostics: model, versions, NSS firmware,
+# CR880X one-shot NSS diagnostics: model, versions, NSS firmware,
 # NSS CPU load, ECM connection count, GRO status, installed NSS packages.
 # Adapted from ZqinKing/wrt_release wrt_core/patches/nss_diag.sh,
 # plus NSS load (cpu_load_ubi) and ECM count (ecm_db) from the
