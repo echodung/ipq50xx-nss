@@ -930,7 +930,7 @@ jobs:
           FACTORY_UBI="$(ls ../artifacts/*factory.ubi 2>/dev/null | head -1 || true)"
           [ -n "$FACTORY_UBI" ] && mv "$FACTORY_UBI" "../artifacts/ZWRT-${KERNEL}-${HW}-${{ github.run_number }}${VERSION##*${{ github.run_number }}}-factory.ubi"
           SYSUP="$(ls ../artifacts/*sysupgrade.bin 2>/dev/null | head -1 || true)"
-          [ -n "$SYSUP" ] && mv "$SYSUP" "../artifacts/${HW}-${VERSION}-sysupgrade.bin"
+          [ -n "$SYSUP" ] && mv "$SYSUP" "../artifacts/ZWRT-${KERNEL}-${HW}-${{ github.run_number }}${VERSION##*${{ github.run_number }}}-sysupgrade.bin"
           cp bin/targets/qualcommax/ipq50xx/config.buildinfo ../diagnostics/ 2>/dev/null || true
           cp bin/targets/qualcommax/ipq50xx/feeds.buildinfo ../diagnostics/ 2>/dev/null || true
           # Package manifest: exactly what is inside the image.
@@ -1092,6 +1092,7 @@ jobs:
           # download laid out (find, not a fixed path): factory.ubi,
           # flashed via U-Boot for first install and upgrades.
           find all-artifacts -name '*factory.ubi' -exec cp {} release-files/ \; 2>/dev/null || true
+          find all-artifacts -name '*sysupgrade.bin' -exec cp {} release-files/ \; 2>/dev/null || true
           ls -l release-files/
           [ -n "$(ls release-files/*factory.ubi 2>/dev/null)" ] || { echo "::error::no factory.ubi found in build artifacts" >&2; exit 1; }
         env:
@@ -1108,8 +1109,7 @@ jobs:
           VERSION=""
           for f in release-files/*factory.ubi; do
             b="$(basename "$f")"
-            v="${b%-factory.ubi}"
-            v="${v#*-}"
+            v="$(echo "$b" | sed -E 's/^(ZWRT-[0-9.]+)-[A-Z0-9-]+-([0-9]+(-beta)?)-.*/\1-\2/')"
             if [ -z "$VERSION" ]; then
               VERSION="$v"
             elif [ "$VERSION" != "$v" ]; then
@@ -1140,12 +1140,14 @@ jobs:
           # Only devices actually built in this run are listed.
           {
             echo "FILE_LIST<<EOF"
-            for f in release-files/*.ubi; do
+            for f in release-files/*.ubi release-files/*.bin; do
               [ -e "$f" ] || continue
               b="$(basename "$f")"
               case "$b" in
-                M79A-*factory.ubi) echo "- M79A board (CR8806 / CR8808 / CR8809) first install: $b" ;;
-                M81-*factory.ubi) echo "- M81 board (CR8808 M81 / Redmi AX3000 / Xiaomi AX3000) first install: $b" ;;
+                ZWRT-*-M79A-*-factory.ubi) echo "- M79A board (CR8806 / CR8808 / CR8809) first install: $b" ;;
+                ZWRT-*-M81-*-factory.ubi) echo "- M81 board (CR8808 M81 / Redmi AX3000 / Xiaomi AX3000) first install: $b" ;;
+                ZWRT-*-M79A-*-sysupgrade.bin) echo "- M79A board upgrade: $b" ;;
+                ZWRT-*-M81-*-sysupgrade.bin) echo "- M81 board upgrade: $b" ;;
                 *) echo "- $b" ;;
               esac
             done
