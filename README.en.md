@@ -6,7 +6,7 @@ OpenWrt firmware for Xiaomi/小米 CR8806 / CR8808 / CR8809 (board M79A / M81) w
 
 Overview, features, download: [zwrt.us.ci](https://zwrt.us.ci) · [Releases](https://github.com/jerome3389-a11y/ipq50xx-nss/releases)
 
-> Status: latest stable #54 (released 2026-12-14). NSS and dual conduit verified on M79A hardware; M81 not yet verified on hardware.
+> Status: latest stable #51 (6.18-12.5-51-1, released 2026-12-08). NSS and dual conduit verified on M79A hardware (#47); M81 not yet verified on hardware.
 >
 > Upstream: [kuncy7/openwrt-nss-edma](https://github.com/kuncy7/openwrt-nss-edma)
 
@@ -22,7 +22,7 @@ Check the board, not just the model name: CR8808 comes in both M79A and M81.
 
 ## Flashing
 
-First install flashes `factory.ubi` in the U-Boot web page (192.168.10.1), settings are not kept, back up first. Upgrades use the LuCI one-click update (on-router download + sysupgrade, settings kept); manual LuCI image upload is unreliable with 256 MB RAM, do not use it. The partition table is merged automatically by U-Boot during flashing; do not use stock recovery.
+First install and upgrades both flash `factory.ubi` in the U-Boot web page (192.168.10.1). No LuCI upgrade: 256 MB RAM is too small for a reliable upload. Flashing resets settings — back up first. The partition table is merged automatically by U-Boot during flashing; do not use stock recovery.
 
 ## Default credentials
 
@@ -51,12 +51,13 @@ Base [kuncy7/openwrt-nss-edma](https://github.com/kuncy7/openwrt-nss-edma) (`c3p
 
 ## Known issues
 
-Produced upstream and not patched by this project. Severity: none = log noise only; low = limited function, documented; medium = not device-verified.
+Produced upstream and not patched by this project. Severity: none = log noise only; low = limited function, documented.
 
 | Known issue | Severity | Scope |
 |---|---|---|
 | `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`: netifd creates the directory, unprivileged hostapd cannot remove it | none | log only; WiFi unaffected |
 | `procd: Got unexpected signal 1`: SIGHUP reload | none | log only |
+| USB phy `supply ... not found, using dummy regulator`: upstream DTS declares no supplies | none | log only; USB works |
 | `gpio_button_hotplug: loading out-of-tree module taints kernel`, `nat46: module loaded`, `qca-ssdk ... INFO`: module load notices | none | log only |
 | `ath11k: htt event 48 not handled`: unhandled driver event notice | none | log only |
 | `overlayfs: null uuid detected`, `check access for rdinit=/init failed`: normal squashfs/initramfs boot | none | log only |
@@ -64,5 +65,6 @@ Produced upstream and not patched by this project. Severity: none = log noise on
 | On IPQ5018, NSS firmware 12.5 does support Mesh hardware offload (unlike IPQ60xx/IPQ807x, where only 11.4 does) | none | note |
 | Kernel flow offloading must stay off or NSS acceleration breaks | low | configuration constraint |
 | First install requires U-Boot first, then the factory image; stock web UI cannot flash third-party firmware | low | install flow |
+| USB storage has no btrfs support (ext4/vfat/exfat work) | low | USB storage |
 | 256 MB RAM: no sing-box, no Adblock UI, LuCI firmware upload unreliable; upgrade via one-click update or U-Boot | low | plugin set and upgrade path |
 | M81 board is not device-verified | medium | all CR8808/CR8809 function |

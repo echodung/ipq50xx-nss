@@ -22,7 +22,7 @@ Xiaomi/小米 CR8806 / CR8808 / CR8809（板本 M79A / M81）的 OpenWrt 固件�
 
 ## 刷机
 
-首次安装走 U-Boot 网页（192.168.10.1）刷 `factory.ubi`，不保留配置，先备份再刷。升级走 LuCI 一键更新（路由器下载后 sysupgrade，保留配置）；256 MB 内存太小，LuCI 手动上传镜像不稳定，不要用。分区表由 U-Boot 刷机时自动合并，不用提前准备；别走原厂 recovery。
+首次安装和升级都走 U-Boot 网页（192.168.10.1）刷 `factory.ubi`。不提供 LuCI 升级：256 MB 内存太小，上传镜像不稳定。刷机不保留配置，先备份再刷。分区表由 U-Boot 刷机时自动合并，不用提前准备；别走原厂 recovery。
 
 ## 出厂默认凭证
 
@@ -51,12 +51,13 @@ Xiaomi/小米 CR8806 / CR8808 / CR8809（板本 M79A / M81）的 OpenWrt 固件�
 
 ## 已知问题
 
-上游产生、本项目不做修改的问题。严重程度：无 = 仅日志噪音；低 = 功能受限但有说明；中 = 未真机验证。
+上游产生、本项目不做修改的问题。严重程度：无 = 仅日志噪音；低 = 功能受限但有说明。
 
 | 已知问题 | 严重程度 | 影响范围 |
 |---|---|---|
 | `hostapd: rmdir[ctrl_interface=/var/run/hostapd]: Permission denied`，netifd 建目录、hostapd 降权后删不掉 | 无 | 日志；WiFi 不受影响 |
 | `procd: Got unexpected signal 1`，SIGHUP 重载信号 | 无 | 日志 |
+| USB phy `supply ... not found, using dummy regulator`，上游 DTS 不声明供电 | 无 | 日志；USB 正常 |
 | `gpio_button_hotplug: loading out-of-tree module taints kernel`、`nat46: module loaded`、`qca-ssdk ... INFO`，模块加载信息 | 无 | 日志 |
 | `ath11k: htt event 48 not handled`，驱动未处理的事件通知 | 无 | 日志 |
 | `overlayfs: null uuid detected`、`check access for rdinit=/init failed`，squashfs/initramfs 启动常规 | 无 | 日志 |
@@ -65,5 +66,6 @@ Xiaomi/小米 CR8806 / CR8808 / CR8809（板本 M79A / M81）的 OpenWrt 固件�
 | 内核 flow offloading 必须关，否则 NSS 加速失效 | 低 | 配置约束 |
 | NSS 固件是专有二进制 blob，caldata 来自设备自己的 ART 分区，ART/SBL1 不可刷写 | 低 | 刷机约束 |
 | 首次安装必须先刷 U-Boot 再刷 factory 镜像，原厂 web 刷不了第三方固件 | 低 | 安装流程 |
+| USB 存储不支持 btrfs（ext4/vfat/exfat 正常） | 低 | USB 存储 |
 | 256 MB 内存：无 sing-box、无 Adblock 管理界面，LuCI 上传固件不可靠，升级走一键更新或 U-Boot | 低 | 插件集与升级方式 |
 | M81 板本未经真机验证 | 中 | CR8808/CR8809 全部功能 |
