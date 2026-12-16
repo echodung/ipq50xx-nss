@@ -62,7 +62,7 @@ Xiaomi/小米 CR8806 / CR8808 / CR8809（板本 M79A / M81）的 OpenWrt 固件�
 | `ath11k: htt event 48 not handled`，驱动未处理的事件通知 | 无 | 日志 |
 | `overlayfs: null uuid detected`、`check access for rdinit=/init failed`，squashfs/initramfs 启动常规 | 无 | 日志 |
 | `odhcpd: no public prefix on lan ... ra_lifetime to 0`，运营商未下发 IPv6 前缀（CGNAT）时的正确行为 | 低 | LAN 无公网 IPv6 前缀时无默认路由通告 |
-| NSS 固件 12.5 不支持 Mesh/WDS 硬件加速（只有 11.4 支持） | 低 | Mesh/WDS 走软件转发 |
+| IPQ5018 上 NSS 固件 12.5 支持 Mesh 硬件加速（与 IPQ60xx/IPQ807x 不同，那两颗只有 11.4 支持） | 无 | 说明 |
 | 内核 flow offloading 必须关，否则 NSS 加速失效 | 低 | 配置约束 |
 | NSS 固件是专有二进制 blob，caldata 来自设备自己的 ART 分区，ART/SBL1 不可刷写 | 低 | 刷机约束 |
 | 首次安装必须先刷 U-Boot 再刷 factory 镜像，原厂 web 刷不了第三方固件 | 低 | 安装流程 |

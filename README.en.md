@@ -62,7 +62,7 @@ Produced upstream and not patched by this project. Severity: none = log noise on
 | `ath11k: htt event 48 not handled`: unhandled driver event notice | none | log only |
 | `overlayfs: null uuid detected`, `check access for rdinit=/init failed`: normal squashfs/initramfs boot | none | log only |
 | `odhcpd: no public prefix on lan ... ra_lifetime to 0`: correct behavior when the carrier delegates no IPv6 prefix (CGNAT) | low | no default-route advertisement without a public IPv6 prefix on LAN |
-| NSS firmware 12.5 has no Mesh/WDS hardware offload (only 11.4 does) | low | Mesh/WDS uses software forwarding |
+| On IPQ5018, NSS firmware 12.5 does support Mesh hardware offload (unlike IPQ60xx/IPQ807x, where only 11.4 does) | none | note |
 | Kernel flow offloading must stay off or NSS acceleration breaks | low | configuration constraint |
 | First install requires U-Boot first, then the factory image; stock web UI cannot flash third-party firmware | low | install flow |
 | USB storage has no btrfs support (ext4/vfat/exfat work) | low | USB storage |
