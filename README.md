@@ -6,7 +6,7 @@ Xiaomi/小米 CR8806 / CR8808 / CR8809（板本 M79A / M81）的 OpenWrt 固件�
 
 介绍、特性、下载：[zwrt.us.ci](https://zwrt.us.ci) · [Releases 下载](https://github.com/jerome3389-a11y/ipq50xx-nss/releases)
 
-> 状态：最新正式版 #54（2026-12-14 发布）。M79A 真机验证过 NSS 与双 conduit；M81 未真机验证。
+> 状态：M79A 真机验证过 NSS 与双 conduit；M81 未真机验证。
 >
 > 上游：[kuncy7/openwrt-nss-edma](https://github.com/kuncy7/openwrt-nss-edma)
 
@@ -22,7 +22,7 @@ Xiaomi/小米 CR8806 / CR8808 / CR8809（板本 M79A / M81）的 OpenWrt 固件�
 
 ## 刷机
 
-首次安装和升级都走 U-Boot 网页（192.168.10.1）刷 `factory.ubi`。不提供 LuCI 升级：256 MB 内存太小，上传镜像不稳定。刷机不保留配置，先备份再刷。分区表由 U-Boot 刷机时自动合并，不用提前准备；别走原厂 recovery。
+首次安装走 U-Boot 网页（192.168.10.1）刷 `factory.ubi`，不保留配置，先备份。升级用 LuCI 刷机页的固件更新（一键下载刷入，保留配置）或 sysupgrade 镜像；256 MB 内存小，不要在 LuCI 手动上传大镜像。分区表由 U-Boot 刷机时自动合并，不用提前准备；别走原厂 recovery。
 
 ## 出厂默认凭证
 
