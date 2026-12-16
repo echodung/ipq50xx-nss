@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# IRQ affinity for the dual-core IPQ5000 (CR880x).
+# IRQ affinity for the dual-core IPQ5018 (CR880X).
 # Adapted from ZqinKing/wrt_release smp_affinity (4-core IPQ60xx);
 # the 4-core mapping does NOT apply here (there is no CPU2/3).
 # WiFi RX (reo2host) is spread over both cores; wired (EDMA) is kept
