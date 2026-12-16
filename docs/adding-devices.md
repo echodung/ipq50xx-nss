@@ -16,8 +16,8 @@
 
 ## 第 0 步：先把硬件定义清楚（不做这步，后面全是猜）
 
-m79 / m81 是板本，不是型号；CR880x 的细分见 README 的
-CR880x 硬件细分表（A版/B版 × M79/M81）：A版 M81（CTR66266）
+m79 / m81 是板本，不是型号；CR880X 的细分见 README 的
+CR880X 硬件细分表（A版/B版 × M79/M81）：A版 M81（CTR66266）
 与 A版 M79（MXD7223，无 PA）共用 QCA8337，B版 M79（CR881x）
 是 IPQ5018 + YT9215S，固件与 A版不通用。动手之前，对每一台
 样机记录：
@@ -45,7 +45,7 @@ CR880x 硬件细分表（A版/B版 × M79/M81）：A版 M81（CTR66266）
    而且是静默失败——能开机、能 ping、LAN 互通都正常，
    只是没有任何流量进 NSS。
 2. 核对 GMAC / phys_if 对应关系：phys_if N 就是 GMAC N。
-   CR880x 这类带 QCA8337 的板子，交换机一般挂在一个 GMAC 上，
+   CR880X 这类带 QCA8337 的板子，交换机一般挂在一个 GMAC 上，
    另一个 GMAC 可能空着或接独立 WAN PHY。
 3. DSA 拓扑（默认）不需要 `nss-dwmac.defaults` 表项：交换机
    保持 DSA 驱动，布线在每次启动时从板子读出来。只有当板子
@@ -64,7 +64,7 @@ CR880x 硬件细分表（A版/B版 × M79/M81）：A版 M81（CTR66266）
    例如：
    `CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_xiaomi_cr8808=y`
    （符号名以底包里实际的 profile 名为准）。
-2. 所有 CR880x 都是 256 MB，必须保留 `CONFIG_NSS_MEM_PROFILE_LOW=y`
+2. 所有 CR880X 都是 256 MB，必须保留 `CONFIG_NSS_MEM_PROFILE_LOW=y`
    和 256M 的 ath11k 配置；不要因为“就加几个包”放宽内存。
 3. 每个包加之前先算内存账：CR8806 上 Linux 可见约 169 MiB，
    空闲时只剩 20–30 MiB。
