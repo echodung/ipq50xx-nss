@@ -60,6 +60,9 @@ jobs:
         include: ${{ fromJSON(inputs.device == 'M79A' && '[{"device":"xiaomi_cr8806"}]' || inputs.device == 'M81' && '[{"device":"xiaomi_cr8808"}]' || '[{"device":"xiaomi_cr8806"},{"device":"xiaomi_cr8808"}]') }}
     name: Build ${{ matrix.device }} (NSS FW ${{ inputs.firmware }})
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
     # Workflow inputs as plain env vars: an input must never be
     # interpolated directly into a run: block (a dispatched value is
     # shell text once expanded). All run: blocks below use $DEVICE /
