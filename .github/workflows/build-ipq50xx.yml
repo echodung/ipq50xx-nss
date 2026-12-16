@@ -93,7 +93,7 @@ jobs:
           # First step, fails in seconds: referenced files exist,
           # main/test parity, overlay modes, shell/JS/config checks.
           # One PASS/FAIL line per check, table in the step summary.
-          python3 scripts/check-repo.py
+          python3 scripts/check.py repo
 
       - name: Check server performance
         run: |
@@ -705,7 +705,7 @@ jobs:
           # (allowlist in the script for by-design cases, e.g. M81
           # board data via overlay). Parser validated against real
           # targetinfo 2026-12-14; before that it only warned.
-          python3 ../scripts/check-device-packages.py .config tmp/info/.targetinfo-qualcommax "${{ matrix.device }}"
+          python3 ../scripts/check.py device-packages .config tmp/info/.targetinfo-qualcommax "${{ matrix.device }}"
 
       # Overlay script syntax check (yingjiedev-style): a syntax error
       # in an overlay script currently surfaces only after a full build
@@ -764,7 +764,7 @@ jobs:
           echo "overlay file count: $(find files -type f 2>/dev/null | wc -l)"
 
       - name: Patch check (before compiling)
-        run: python3 scripts/check-patches.py openwrt
+        run: python3 scripts/check.py patches openwrt
 
       - name: Download sources
         timeout-minutes: 90
@@ -823,7 +823,7 @@ jobs:
         run: df -hT
 
       - name: Artifact check (all problems at once)
-        run: python3 scripts/check-artifact.py openwrt
+        run: python3 scripts/check.py artifact openwrt
 
       - name: Verify wireless stack built
         run: |
@@ -885,7 +885,7 @@ jobs:
           FACTORY="$(ls bin/targets/qualcommax/ipq50xx/*"${{ matrix.device }}"*factory.ubi 2>/dev/null | head -1 || true)"
           test -n "$FACTORY" || { echo "::error::FACTORY IMAGE MISSING"; exit 1; }
           echo "=== VERIFY FACTORY IMAGE: $FACTORY ==="
-          python3 ../scripts/verify-factory-ubi.py "$FACTORY"
+          python3 ../scripts/check.py verify "$FACTORY"
           echo "=== FACTORY IMAGE OK ==="
 
       # Release files: factory.ubi (U-Boot first install) and
