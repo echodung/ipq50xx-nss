@@ -601,6 +601,7 @@ jobs:
           {
             echo "luci-theme-argon master $(git -C package/luci-theme-argon rev-parse HEAD)"
             echo "luci-app-argon-config master $(git -C package/luci-app-argon-config rev-parse HEAD)"
+            echo "honk prebuilt v0.1.0-beta.7 aarch64-unknown-linux-musl-stock-full sha256 56edb7a721a843e5f447fbfaaa7c119526bcb247fc982b59d8d3033b1a8b3f03"
           } >> ../third-party-sources.txt
           echo "=== EXTRA PACKAGES OK ==="
 
