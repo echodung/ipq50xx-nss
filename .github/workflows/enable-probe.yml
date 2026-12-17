@@ -1,0 +1,12 @@
+# Fork-Actions enablement probe: pushes of workflow files by the fork
+# owner count as explicit consent for GitHub to register workflows on a
+# fork. workflow_dispatch only, does nothing. Safe to delete once the
+# build workflow is registered and has run.
+name: enable-probe
+on:
+  workflow_dispatch:
+jobs:
+  noop:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "fork actions enabled"
