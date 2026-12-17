@@ -382,7 +382,7 @@ jobs:
           key: ${{ env.CCACHE_KEY }}-${{ github.run_id }}
           restore-keys: |
             ${{ env.CCACHE_KEY }}-
-            ipq50xx-${{ matrix.device }}-ccache-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**') }}-
+            ipq50xx-${{ matrix.device }}-ccache-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**', 'packages/**') }}-
             ipq50xx-${{ matrix.device }}-ccache-${{ inputs.base_ref }}-
             ipq50xx-${{ matrix.device }}-ccache-
           path: |
@@ -391,9 +391,9 @@ jobs:
       - name: Restore staging cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25  # v5
         with:
-          key: ipq50xx-${{ matrix.device }}-staging-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**') }}-${{ github.run_id }}
+          key: ipq50xx-${{ matrix.device }}-staging-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**', 'packages/**') }}-${{ github.run_id }}
           restore-keys: |
-            ipq50xx-${{ matrix.device }}-staging-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**') }}-
+            ipq50xx-${{ matrix.device }}-staging-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**', 'packages/**') }}-
             ipq50xx-${{ matrix.device }}-staging-${{ inputs.base_ref }}-
             ipq50xx-${{ matrix.device }}-staging-
           path: |
@@ -402,9 +402,9 @@ jobs:
       - name: Restore dl cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25  # v5
         with:
-          key: ipq50xx-${{ matrix.device }}-dl-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**') }}-${{ github.run_id }}
+          key: ipq50xx-${{ matrix.device }}-dl-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**', 'packages/**') }}-${{ github.run_id }}
           restore-keys: |
-            ipq50xx-${{ matrix.device }}-dl-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**') }}-
+            ipq50xx-${{ matrix.device }}-dl-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**', 'packages/**') }}-
             ipq50xx-${{ matrix.device }}-dl-${{ inputs.base_ref }}-
             ipq50xx-${{ matrix.device }}-dl-
           path: |
@@ -603,6 +603,30 @@ jobs:
             echo "luci-app-argon-config master $(git -C package/luci-app-argon-config rev-parse HEAD)"
           } >> ../third-party-sources.txt
           echo "=== EXTRA PACKAGES OK ==="
+
+      - name: Install repo packages
+        run: |
+          set -Eeuo pipefail
+          trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
+          cd openwrt
+          # In-repo packages (honk + its LuCI apps) live in this repo's
+          # packages/: copied into package/ so the build system picks
+          # them up automatically (same mechanism as the argon clones
+          # above; ./scripts/feeds install only works for packages
+          # registered in a feed index). The luci-* packages use
+          # luci.mk from the luci feed, which must be installed first
+          # (the "Update and install feeds" step above does that).
+          for pkg in ../packages/*; do
+            [ -d "$pkg" ] || continue
+            name=$(basename "$pkg")
+            rm -rf "package/$name"
+            cp -a "$pkg" "package/$name"
+            echo "installed package/$name"
+          done
+          test -f package/honk/Makefile || { echo "::error::REPO PACKAGE FAILED: honk missing after copy"; exit 1; }
+          test -f package/luci-app-honk/Makefile || { echo "::error::REPO PACKAGE FAILED: luci-app-honk missing after copy"; exit 1; }
+          test -f package/luci-lib-daeuniverse/Makefile || { echo "::error::REPO PACKAGE FAILED: luci-lib-daeuniverse missing after copy"; exit 1; }
+          echo "=== REPO PACKAGES OK ==="
 
       - name: Apply device config
         run: |
