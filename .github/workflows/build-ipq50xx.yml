@@ -594,6 +594,15 @@ jobs:
           git clone --depth 1 https://github.com/jerrykuku/luci-app-argon-config.git package/luci-app-argon-config || { echo "::error::EXTRA PACKAGE FAILED: luci-app-argon-config (clone)"; exit 1; }
           git -C package/luci-app-argon-config log --oneline -1
           echo "ARGON_CONFIG_COMMIT=$(git -C package/luci-app-argon-config rev-parse HEAD)" >> "$GITHUB_ENV"
+          # luci-app-homeproxy (ImmortalWrt, sing-box backend) is also
+          # not in the base feeds; cloned floating master like argon.
+          # It ships its own init.d/scripts/config under root/, so the
+          # clone is the whole package.
+          rm -rf package/luci-app-homeproxy
+          echo "=== EXTRA PACKAGE: luci-app-homeproxy ==="
+          git clone --depth 1 https://github.com/immortalwrt/homeproxy.git package/luci-app-homeproxy || { echo "::error::EXTRA PACKAGE FAILED: luci-app-homeproxy (clone)"; exit 1; }
+          git -C package/luci-app-homeproxy log --oneline -1
+          echo "HOMEPROXY_COMMIT=$(git -C package/luci-app-homeproxy rev-parse HEAD)" >> "$GITHUB_ENV"
           # Third-party-sources ledger (upstream-style): a file in
           # artifacts recording every extra source's repo + commit.
           # Appended (>>), never overwritten: the M81 board-data line
@@ -601,7 +610,7 @@ jobs:
           {
             echo "luci-theme-argon master $(git -C package/luci-theme-argon rev-parse HEAD)"
             echo "luci-app-argon-config master $(git -C package/luci-app-argon-config rev-parse HEAD)"
-            echo "honk prebuilt v0.1.0-beta.7 aarch64-unknown-linux-musl-stock-full sha256 56edb7a721a843e5f447fbfaaa7c119526bcb247fc982b59d8d3033b1a8b3f03"
+            echo "luci-app-homeproxy immortalwrt/homeproxy master $(git -C package/luci-app-homeproxy rev-parse HEAD)"
           } >> ../third-party-sources.txt
           echo "=== EXTRA PACKAGES OK ==="
 
@@ -610,13 +619,16 @@ jobs:
           set -Eeuo pipefail
           trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
           cd openwrt
-          # In-repo packages (honk + its LuCI apps) live in this repo's
-          # packages/: copied into package/ so the build system picks
-          # them up automatically (same mechanism as the argon clones
-          # above; ./scripts/feeds install only works for packages
-          # registered in a feed index). The luci-* packages use
-          # luci.mk from the luci feed, which must be installed first
-          # (the "Update and install feeds" step above does that).
+          # In-repo packages live in this repo's packages/ (currently
+          # empty — honk was removed on 2026-12-18 when the proxy stack
+          # moved to luci-app-homeproxy, cloned above). The copy loop
+          # is kept as a no-op safety net for future in-repo packages:
+          # copied into package/ so the build system picks them up
+          # automatically (same mechanism as the argon clones above;
+          # ./scripts/feeds install only works for packages registered
+          # in a feed index). The luci-* packages use luci.mk from the
+          # luci feed, which must be installed first (the "Update and
+          # install feeds" step above does that).
           for pkg in ../packages/*; do
             [ -d "$pkg" ] || continue
             name=$(basename "$pkg")
@@ -624,9 +636,8 @@ jobs:
             cp -a "$pkg" "package/$name"
             echo "installed package/$name"
           done
-          test -f package/honk/Makefile || { echo "::error::REPO PACKAGE FAILED: honk missing after copy"; exit 1; }
-          test -f package/luci-app-honk/Makefile || { echo "::error::REPO PACKAGE FAILED: luci-app-honk missing after copy"; exit 1; }
-          test -f package/luci-lib-daeuniverse/Makefile || { echo "::error::REPO PACKAGE FAILED: luci-lib-daeuniverse missing after copy"; exit 1; }
+          test -f package/luci-app-homeproxy/Makefile || { echo "::error::REPO PACKAGE FAILED: luci-app-homeproxy missing after extra-packages clone"; exit 1; }
+          test -f package/luci-app-homeproxy/root/etc/init.d/homeproxy || { echo "::error::REPO PACKAGE FAILED: homeproxy init script missing"; exit 1; }
           echo "=== REPO PACKAGES OK ==="
 
       - name: Apply device config
@@ -692,6 +703,10 @@ jobs:
             '^CONFIG_PACKAGE_ca-bundle=y$' \
             '^CONFIG_PACKAGE_adblock=y$' \
             '^CONFIG_PACKAGE_dnsmasq-full=y$' \
+            '^CONFIG_PACKAGE_luci-app-homeproxy=y$' \
+            '^CONFIG_PACKAGE_sing-box=y$' \
+            '^CONFIG_PACKAGE_ucode-mod-digest=y$' \
+            '^CONFIG_PACKAGE_kmod-nft-tproxy=y$' \
             ; do
             grep -q "$pat" .config || { echo "::error::MISSING: $pat"; fail=1; }
           done
