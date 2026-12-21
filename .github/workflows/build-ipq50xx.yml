@@ -666,6 +666,35 @@ jobs:
           grep -n 'started\.' "$HP_INIT"
           echo "=== HOMEPROXY RPCD PLUGIN PATCHED ==="
 
+      # homeproxy client view vs luci-base master (forecast: openwrt/luci
+      # tools/firewall.js commit "treewide: build host choices with the
+      # network.Hosts methods", 2026-12-06): fwtool.addIPOption/addMACOption
+      # now call hosts.getIPHints()/getMACHints() on the `hosts` argument,
+      # i.e. it must be the network.Hosts instance returned by
+      # getHostHints().  Upstream homeproxy master (fadaa676) still hands
+      # over the bare map (`hosts = data[2]?.hosts`), so the LuCI page dies
+      # in render() with "hosts.getIPHints is not a function" (observed
+      # on the flashed M79A, 2026-12-21, luci-base 26.351 + homeproxy
+      # 26.275).  Patch: pass the Hosts instance through (`hosts = data[2]`).
+      - name: Patch homeproxy client view (Hosts instance for fwtool)
+        run: |
+          set -Eeuo pipefail
+          trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
+          cd openwrt
+          HP_JS="package/luci-app-homeproxy/htdocs/luci-static/resources/view/homeproxy/client.js"
+          test -f "$HP_JS" || { echo "::error:: $HP_JS missing"; exit 1; }
+          test -f ../scripts/patch_homeproxy_client.py || { echo "::error:: repo scripts/patch_homeproxy_client.py missing"; exit 1; }
+          FW_JS="feeds/luci/applications/luci-app-firewall/htdocs/luci-static/resources/tools/firewall.js"
+          test -f "$FW_JS" || { echo "::error:: $FW_JS missing"; exit 1; }
+          python3 ../scripts/patch_homeproxy_client.py "$HP_JS" "$FW_JS"
+          # source form keeps spaces (`hosts = data[2]?.hosts`); the
+          # installed minified form has none — accept both in the guard.
+          if grep -Eq 'hosts *= *data\[2\][?.]\.hosts' "$HP_JS"; then
+            echo "::error:: host unwrap still present in $HP_JS"; exit 1
+          fi
+          grep -Eo 'hosts *= *data\[2\]' "$HP_JS" | head -1
+          echo "=== HOMEPROXY CLIENT VIEW PATCHED ==="
+
       - name: Install repo packages
         run: |
           set -Eeuo pipefail
