@@ -399,14 +399,19 @@ jobs:
           path: |
             openwrt/staging_dir
 
+      # dl restore-keys carry a scheme segment: runs #4/#5 restored the
+      # run #3 dl cache and found dl/go-mod-cache minus 5029 files (all
+      # < 1024 bytes), so the pipeline below now re-fetches go mod
+      # sources when incomplete. The segment keeps those poisoned
+      # entries out of the long base_ref/full fallbacks; the key-hash
+      # restore-key (newest, produced by the fixed pipeline) comes first.
       - name: Restore dl cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25  # v5
         with:
-          key: ipq50xx-${{ matrix.device }}-dl-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**', 'packages/**') }}-${{ github.run_id }}
+          key: ipq50xx-${{ matrix.device }}-dl-gm2-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**', 'packages/**') }}-${{ github.run_id }}
           restore-keys: |
-            ipq50xx-${{ matrix.device }}-dl-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**', 'packages/**') }}-
-            ipq50xx-${{ matrix.device }}-dl-${{ inputs.base_ref }}-
-            ipq50xx-${{ matrix.device }}-dl-
+            ipq50xx-${{ matrix.device }}-dl-gm2-${{ hashFiles('feeds.conf', 'configs/**', 'dts/**', 'packages/**') }}-
+            ipq50xx-${{ matrix.device }}-dl-gm2-
           path: |
             openwrt/dl
 
@@ -904,23 +909,112 @@ jobs:
           # each capped by timeout, low-speed abort env, truncated
           # files removed AND printed between attempts so a bad
           # download can neither poison the build nor hide.
+          # do not wipe the Go module cache: dl/go-mod-cache is extracted
+          # module sources full of legitimate < 1 KB files (go.mod, .ziphash,
+          # LICENSE, ...), and the old width rule deleted 5029 of them in
+          # run #5, breaking the sing-box Go build ("no required module
+          # provides package ..."). A truncated archive (< 1024 bytes) is
+          # still caught: make download re-fetches it, and the check below.
           attempt=1
-          until timeout --kill-after=60 20m make download -j"$(nproc)" 2>&1 | python3 ../scripts/check.py filter-noise; do
+          while :; do
+            # < /dev/null: make must not swallow the rest of this script
+            if timeout --kill-after=60 20m make download -j"$(nproc)" </dev/null 2>&1 | python3 ../scripts/check.py filter-noise; then
+              break
+            fi
             if [ "$attempt" -ge 3 ]; then
               echo "::error::DOWNLOAD FAILED after 3 attempts"
               exit 1
             fi
             echo "download attempt $attempt failed, retrying..."
             if [ -d dl ]; then
-              echo "--- removing truncated downloads (<1024c) ---"
-              find dl -size -1024c -print -exec rm -f {} \;
+              echo "--- removing truncated downloads (<1024c, tarballs only) ---"
+              find dl -maxdepth 1 -type f -size -1024c -print -exec rm -f {} \;
             fi
             sleep "$((attempt * 5))"
             attempt=$((attempt + 1))
           done
           if [ -d dl ]; then
-            echo "--- removing truncated downloads (<1024c) ---"
-            find dl -size -1024c -print -exec rm -f {} \;
+            echo "--- removing truncated downloads (<1024c, tarballs only) ---"
+            find dl -maxdepth 1 -type f -size -1024c -print -exec rm -f {} \;
+          fi
+          # An extracted Go module (dl/go-mod-cache/<mod>@<ver>) must weigh
+          # in at several KB; an empty or truncated one makes go report
+          # "build constraints exclude all Go files" / "no required module".
+          # make download does not re-extract modules that look present,
+          # so prune them here and let the next make download fetch them.
+          bad_mods="$( { find dl/go-mod-cache \( -type d -name '*@*' -prune \) -exec du -sk {} \; 2>/dev/null || true; } | awk '$1 < 8 {print $2}')"
+          if [ -n "$bad_mods" ]; then
+            echo "--- removing incomplete Go module dirs (< 8 KB) ---"
+            printf '%s\n' "$bad_mods"
+            printf '%s\n' "$bad_mods" | xargs -r rm -rf
+          fi
+          # go.mod of every build-selected Go package sits in a module under
+          # the module cache (its GO_PKG dir has exactly one go.mod); none
+          # missing => the module tree is complete.
+          check_go() {
+            local n=0 missing=0 pkg pkgs
+            pkgs="$(awk -F= '/^CONFIG_PACKAGE_.*=y$/ {print $1}' .config \
+              | sed -n 's/^CONFIG_PACKAGE_\([^_].*\)-\(full\|thin\|v[0-9].*\|standard\|small\|medium\|large\)$/\1/p' \
+              | sort -u)"
+            if [ -z "$pkgs" ]; then
+              pkgs="$(grep -rl --include=Makefile '^ *GO_PKG:=' package feeds 2>/dev/null | xargs -r sed -n 's/^ *PKG_NAME:=\(.*\)$/\1/p' | sort -u || true)"
+            fi
+            for pkg in $pkgs; do
+              local mk dir
+              mk="$(grep -rl --include=Makefile -E "^ *PKG_NAME:=$pkg\$" package feeds 2>/dev/null | head -1 || true)"
+              [ -n "$mk" ] || continue
+              dir="$(dirname "$mk")"
+              grep -qE '^(PKG|HOST)_BUILD_DEPENDS.*golang/host|go-mod-cache|GO_MOD_CACHE_DIR' "$dir/Makefile" || continue
+              pkg="$(sed -n 's/^ *PKG_NAME:=\(.*\)$/\1/p' "$mk" | head -1)"
+              n=$((n + 1))
+              if ! grep -q . "$dir/go.mod" 2>/dev/null; then
+                echo "::warning::Go package $pkg has no go.mod in $dir"
+                missing=$((missing + 1))
+                continue
+              fi
+              # every "require mod ver" line whose module is not in the
+              # cache (extracted dir <mod>@<ver> or golang ! upper-case
+              # escape) counts as absent; sing-box's own main module and
+              # replace lines are skipped (require ( block form handled by
+              # the sed above: first field, tab/space separated).
+              local req absent t f
+              req="$(awk '
+                {sub(/\/\/.*/, "")}
+                /^[[:space:]]*require[[:space:]]+\(/ {inb=1; next}
+                inb && /^[[:space:]]*\)/ {inb=0; next}
+                inb {print $1; next}
+                /^[[:space:]]*require[[:space:]]+[^\(]/ {print $2}
+              ' "$dir/go.mod" | grep -v '^$' | sort -u)"
+              absent=""
+              for f in $req; do
+                # the cache holds <module>@<ver> dirs; a package path may be
+                # a subdirectory of a module, so test the nearest possible
+                # module prefix too (github.com/<owner>/<repo> for GitHub).
+                hit="$f"
+                case "$f" in github.com/*/*) hit="github.com/$(echo "$f" | cut -d/ -f2,3)" ;; esac
+                hit2="$(printf '%s' "$hit" | sed 's/\([A-Z]\)/!\l\1/g')"
+                if ! compgen -G "dl/go-mod-cache/$hit@"* >/dev/null && \
+                   ! compgen -G "dl/go-mod-cache/$hit2@"* >/dev/null; then
+                  absent="$absent $f"
+                fi
+              done
+              echo "go module cache check: $pkg ($mk): $(echo $req | wc -w) required, $(echo $absent | wc -w) absent"
+              if [ -n "$absent" ]; then
+                echo "::warning::Go package $pkg: modules missing from dl/go-mod-cache:$absent"
+                missing=$((missing + 1))
+              fi
+            done
+            echo "=== GO MODULE CACHE CHECK: $n Go package(s), $missing suspicious ==="
+            [ "$missing" -eq 0 ]
+          }
+          if ! check_go; then
+            # module cache was incomplete: drop it and re-run the download
+            # (make download -j is still in effect via MAKEFLAGS) to fetch
+            # what is missing; if that leaves it incomplete, build and fail.
+            echo "--- go module cache incomplete: wiping dl/go-mod-cache and re-downloading ---"
+            rm -rf dl/go-mod-cache
+            timeout --kill-after=60 20m make download -j"$(nproc)" </dev/null 2>&1 | python3 ../scripts/check.py filter-noise || true
+            check_go || echo "::warning::go module-cache check still incomplete after re-download"
           fi
           echo "=== DOWNLOAD OK ==="
 
