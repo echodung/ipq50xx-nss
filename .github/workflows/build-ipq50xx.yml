@@ -474,6 +474,26 @@ jobs:
           ./scripts/feeds list -r nss | grep -q qca-nss-drv && echo "nss feed OK"
           echo "=== FEEDS OK ==="
 
+      # sing-box (packages feed): add -s -w to the Go linker flags.  The
+      # OpenWrt sstrip pass leaves the Go ELF untouched — the flashed M79A
+      # image shipped a 54.7 MB /usr/bin/sing-box that takes 15-30 s to
+      # fault in from spi-nand (measured 2026-12-21).  -s -w drops DWARF
+      # and the symbol table so every spawn loads a smaller binary.
+      - name: Patch sing-box linker flags (-s -w)
+        run: |
+          set -Eeuo pipefail
+          trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
+          cd openwrt
+          SB_MK="feeds/packages/net/sing-box/Makefile"
+          test -f "$SB_MK" || { echo "::error:: $SB_MK missing"; exit 1; }
+          grep -q '^GO_PKG_LDFLAGS:=' "$SB_MK" || { echo "::error:: GO_PKG_LDFLAGS not found in $SB_MK"; exit 1; }
+          if ! grep -q '^GO_PKG_LDFLAGS:=.*-s -w' "$SB_MK"; then
+            sed -i 's/^GO_PKG_LDFLAGS:=\(.*\)$/GO_PKG_LDFLAGS:=\1 -s -w/' "$SB_MK"
+          fi
+          grep -n '^GO_PKG_LDFLAGS:=' "$SB_MK"
+          grep -q '^GO_PKG_LDFLAGS:=.*-s -w' "$SB_MK" || { echo "::error:: sing-box LDFLAGS patch failed"; exit 1; }
+          echo "=== SING-BOX LDFLAGS PATCHED ==="
+
       # CN 160 MHz (wireless-regdb): the stock regdb caps CN 5 GHz at
       # 80 MHz (5150-5250 @ 80, 5250-5350 @ 80 DFS) with NO-160MHZ, so
       # HE160 can never start on CN — the radio falls back to HT40
@@ -613,6 +633,38 @@ jobs:
             echo "luci-app-homeproxy immortalwrt/homeproxy master $(git -C package/luci-app-homeproxy rev-parse HEAD)"
           } >> ../third-party-sources.txt
           echo "=== EXTRA PACKAGES OK ==="
+
+      # homeproxy rpcd plugin: upstream singbox_get_features spawns
+      # `/usr/bin/sing-box version`.  The full-variant binary is ~55 MB
+      # on spi-nand and takes 15-30 s to fault in, overrunning rpcd's
+      # 30 s timeout (rpcd -t 30); the LuCI homeproxy view load() awaits
+      # getBuiltinFeatures(), so the page hangs.  The script replaces the
+      # method with an apk-db version lookup + the static build-tag list
+      # (2026-12-21, diagnosed on flashed M79A).
+      - name: Patch homeproxy rpcd plugin (no sing-box popen)
+        run: |
+          set -Eeuo pipefail
+          trap 'status=$?; printf "ERROR: command failed at line %s (exit %s): %s\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
+          cd openwrt
+          HP_UC="package/luci-app-homeproxy/root/usr/share/rpcd/ucode/luci.homeproxy"
+          test -f "$HP_UC" || { echo "::error:: $HP_UC missing"; exit 1; }
+          test -f ../patches/luci.homeproxy.singbox_get_features.uc || { echo "::error:: repo patches/luci.homeproxy.singbox_get_features.uc missing"; exit 1; }
+          test -f ../scripts/patch_homeproxy_rpcd.py || { echo "::error:: repo scripts/patch_homeproxy_rpcd.py missing"; exit 1; }
+          HP_INIT="package/luci-app-homeproxy/root/etc/init.d/homeproxy"
+          test -f "$HP_INIT" || { echo "::error:: $HP_INIT missing"; exit 1; }
+          python3 ../scripts/patch_homeproxy_rpcd.py "$HP_UC" ../patches/luci.homeproxy.singbox_get_features.uc "$HP_INIT"
+          if grep -q "popen('/usr/bin/sing-box version')" "$HP_UC"; then
+            echo "::error:: sing-box popen still present in $HP_UC"; exit 1
+          fi
+          grep -n "singbox_get_features:" "$HP_UC"
+          # init.d: the start log spawns sing-box once more just for the
+          # version string — the script above drops that spawn (the
+          # version is already shown in LuCI from the apk db).
+          if grep -q 'sing-box version -n' "$HP_INIT"; then
+            echo "::error:: sing-box version -n still present in $HP_INIT"; exit 1
+          fi
+          grep -n 'started\.' "$HP_INIT"
+          echo "=== HOMEPROXY RPCD PLUGIN PATCHED ==="
 
       - name: Install repo packages
         run: |
